@@ -19,14 +19,14 @@
   }
   #gameCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; }
 
-  /* COMPACT PERFORMANCE STATS */
+  /* PERFORMANCE STATS */
   #perfStats {
     position: fixed; top: 10px; left: 10px;
     background: rgba(0, 0, 0, 0.7); color: #00ffcc;
     padding: 6px 10px; border-radius: 8px; border: 1px solid rgba(0, 255, 204, 0.25);
     font-family: monospace; font-size: 10px; font-weight: 700;
     z-index: 30; pointer-events: none; line-height: 1.3;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.5); backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
   }
   #perfStats .val-bad { color: #ff4757; }
   #perfStats .val-warn { color: #ffa500; }
@@ -35,7 +35,7 @@
   /* HUD */
   #hud {
     position: fixed; top: 0; left: 0; width: 100%; padding: 10px 14px;
-    display: flex; justify-content: flex-end; align-items: flex-start;
+    display: flex; justify-content: space-between; align-items: flex-start;
     pointer-events: none; z-index: 10;
   }
   .hud-card {
@@ -52,7 +52,7 @@
     pointer-events: all; cursor: pointer; background: var(--panel); color: #fff;
     border: 1px solid var(--border); border-radius: 50%; width: 38px; height: 38px;
     font-size: 15px; display: flex; align-items: center; justify-content: center;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.3); backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
   }
 
   /* OVERLAYS */
@@ -100,19 +100,18 @@
   }
   .btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #c77700, 0 4px 8px rgba(0,0,0,0.4); }
 
-  /* FOOTER CREDITS */
   .footer-credits {
     position: absolute; bottom: 12px; font-size: 12px; font-weight: 600;
     color: rgba(255, 255, 255, 0.7); letter-spacing: 0.5px; pointer-events: none;
   }
 
-  /* TOUCH CONTROLS */
+  /* TOUCH CONTROLS (OPTIONAL D-PAD) */
   #touchControls { position: fixed; bottom: 20px; right: 20px; z-index: 10; display: none; }
   #padGrid { display: grid; grid-template-columns: 50px 50px 50px; grid-template-rows: 50px 50px; gap: 6px; }
   .padBtn {
     background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
     display: flex; align-items: center; justify-content: center; color: #fff; font-size: 18px;
-    backdrop-filter: blur(8px); box-shadow: 0 4px 12px rgba(0,0,0,0.3); pointer-events: all;
+    backdrop-filter: blur(8px); pointer-events: all;
   }
   .padBtn:active { background: rgba(255,215,0,0.5); }
   #up { grid-column: 2; grid-row: 1; }
@@ -138,11 +137,9 @@
 </div>
 
 <div id="hud">
-  <div style="display: flex; gap: 8px;">
-    <div class="hud-card">
-      <div id="scoreBox">0</div>
-      <div id="coinBox">🪙 <span id="coinCount">0</span></div>
-    </div>
+  <div class="hud-card">
+    <div id="scoreBox">0</div>
+    <div id="coinBox">🪙 <span id="coinCount">0</span></div>
   </div>
   <div id="topRight">
     <div class="hud-card" id="hiScoreBox">BEST 0</div>
@@ -162,7 +159,7 @@
 <!-- START & SHOP MENU -->
 <div class="overlay" id="startScreen">
   <div class="title">CROSSY ROAD 3D</div>
-  <div class="subtitle" id="controlsHint">Use WASD, Arrow Keys, Swipe, or Touch D-Pad to Cross</div>
+  <div class="subtitle" id="controlsHint">Tap / Swipe Screen | WASD / Arrows | Controller</div>
   <div id="osDetectedTag">DETECTING PLATFORM...</div>
 
   <div class="shop-title">SELECT RUNNER</div>
@@ -275,36 +272,6 @@ function updatePerfStats(renderStartTime){
   }
 }
 
-/* LOCAL STORAGE LOAD & SAVE ENGINE */
-const STORAGE_KEY = 'CROSSY_ROAD_DATA_V5';
-
-function loadSavedData(){
-  try {
-    const raw = StorageEngine.getItem(STORAGE_KEY);
-    if(raw){
-      const d = JSON.parse(raw);
-      bestScore = d.bestScore || 0;
-      coinsCollected = d.coinsCollected || 0;
-      if(d.unlocked) {
-        d.unlocked.forEach(id => {
-          const c = CHARACTERS.find(x => x.id === id);
-          if(c) c.unlocked = true;
-        });
-      }
-    }
-  } catch(e) {}
-  document.getElementById('coinCount').textContent = coinsCollected;
-  document.getElementById('hiScoreBox').textContent = 'BEST ' + bestScore;
-}
-
-function saveData(){
-  try {
-    const unlocked = CHARACTERS.filter(c => c.unlocked).map(c => c.id);
-    const d = { bestScore, coinsCollected, unlocked };
-    StorageEngine.setItem(STORAGE_KEY, JSON.stringify(d));
-  } catch(e) {}
-}
-
 /* CHARACTERS */
 const CHARACTERS = [
   { id: 'chicken', name: 'Chicken', icon: '🐔', price: 0, unlocked: true },
@@ -315,6 +282,38 @@ const CHARACTERS = [
   { id: 'unicorn', name: 'Unicorn', icon: '🦄', price: 80, unlocked: false }
 ];
 let selectedCharId = 'chicken';
+
+/* LOCAL STORAGE LOAD & SAVE ENGINE */
+const STORAGE_KEY = 'CROSSY_ROAD_DATA_V6';
+
+function loadSavedData(){
+  try {
+    const raw = StorageEngine.getItem(STORAGE_KEY);
+    if(raw){
+      const d = JSON.parse(raw);
+      bestScore = parseInt(d.bestScore, 10) || 0;
+      coinsCollected = parseInt(d.coinsCollected, 10) || 0;
+      if(d.selectedCharId) selectedCharId = d.selectedCharId;
+      if(Array.isArray(d.unlocked)) {
+        d.unlocked.forEach(id => {
+          const c = CHARACTERS.find(x => x.id === id);
+          if(c) c.unlocked = true;
+        });
+      }
+    }
+  } catch(e) { console.error("Load error", e); }
+  
+  document.getElementById('coinCount').textContent = coinsCollected;
+  document.getElementById('hiScoreBox').textContent = 'BEST ' + bestScore;
+}
+
+function saveData(){
+  try {
+    const unlocked = CHARACTERS.filter(c => c.unlocked).map(c => c.id);
+    const d = { bestScore, coinsCollected, unlocked, selectedCharId };
+    StorageEngine.setItem(STORAGE_KEY, JSON.stringify(d));
+  } catch(e) { console.error("Save error", e); }
+}
 
 /* AUDIO SYNTHESIZER */
 const AudioEngine = {
@@ -1148,7 +1147,7 @@ function buildShopUI(){
     card.innerHTML = `
       <div class="char-icon">${c.icon}</div>
       <div class="char-name">${c.name}</div>
-      <div class="char-price">${c.unlocked ? 'UNLOCKED' : '🪙 ' + c.price}</div>
+      <div class="char-price">${c.unlocked ? (c.id === selectedCharId ? 'SELECTED' : 'SELECT') : '🪙 ' + c.price}</div>
     `;
     card.onclick = () => {
       if(!c.unlocked){
@@ -1160,10 +1159,13 @@ function buildShopUI(){
           AudioEngine.coin();
           saveData();
           buildShopUI();
+          player.init(selectedCharId);
         } else AudioEngine.crash();
       } else {
         selectedCharId = c.id;
+        saveData();
         buildShopUI();
+        player.init(selectedCharId);
       }
     };
     grid.appendChild(card);
@@ -1218,54 +1220,113 @@ function configureOSControls(){
   if(tag) tag.textContent = `DEVICE DETECTED: ${OS_TYPE}`;
 
   if(IS_MOBILE){
-    if(hint) hint.textContent = "Tap or Swipe screen, or use the Touch D-Pad to Cross";
+    if(hint) hint.textContent = "Tap anywhere to move UP, Swipe to change direction";
     if(pad) pad.style.display = 'block';
   } else {
-    if(hint) hint.textContent = "Use WASD or Arrow Keys to Cross";
+    if(hint) hint.textContent = "WASD, Arrow Keys, Tap/Swipe, or Bluetooth Gamepad";
     if(pad) pad.style.display = 'none';
   }
 }
 
-// KEYBOARD CONTROLS
+// 1. KEYBOARD CONTROLS (WASD + ARROWS)
 window.addEventListener('keydown', e => {
-  if(e.code === 'ArrowUp' || e.code === 'KeyW') handleInput(0, 1);
-  if(e.code === 'ArrowDown' || e.code === 'KeyS') handleInput(0, -1);
-  if(e.code === 'ArrowLeft' || e.code === 'KeyA') handleInput(-1, 0);
-  if(e.code === 'ArrowRight' || e.code === 'KeyD') handleInput(1, 0);
+  const k = e.key.toLowerCase();
+  if(k === 'arrowup' || k === 'w') handleInput(0, 1);
+  if(k === 'arrowdown' || k === 's') handleInput(0, -1);
+  if(k === 'arrowleft' || k === 'a') handleInput(-1, 0);
+  if(k === 'arrowright' || k === 'd') handleInput(1, 0);
 });
 
-// TOUCH & SWIPE CONTROLS
-let touchStartX = 0, touchStartY = 0;
+// 2. MOBILE TAP & SWIPE CONTROLS
+let touchStartX = 0, touchStartY = 0, touchStartTime = 0;
+const SWIPE_THRESHOLD = 25; 
+const TAP_TIME_LIMIT = 250;
+
 window.addEventListener('touchstart', e => {
+  if (e.target.closest('#hud, .overlay, #touchControls')) return; // Allow menu interaction
   if(e.touches.length > 0){
     touchStartX = e.touches[0].clientX;
     touchStartY = e.touches[0].clientY;
+    touchStartTime = Date.now();
   }
 }, {passive:true});
 
 window.addEventListener('touchend', e => {
   if(!touchStartX || !touchStartY) return;
-  const dx = e.changedTouches[0].clientX - touchStartX;
-  const dy = e.changedTouches[0].clientY - touchStartY;
-  const absX = Math.abs(dx), absY = Math.abs(dy);
+  if (e.target.closest('#hud, .overlay, #touchControls')) return;
 
-  if(Math.max(absX, absY) > 24){ 
-    if(absX > absY) handleInput(dx > 0 ? 1 : -1, 0);
-    else handleInput(0, dy < 0 ? 1 : -1);
-  } else {
-    handleInput(0, 1);
+  const touchEndX = e.changedTouches[0].clientX;
+  const touchEndY = e.changedTouches[0].clientY;
+  const touchDuration = Date.now() - touchStartTime;
+
+  const dx = touchEndX - touchStartX;
+  const dy = touchEndY - touchStartY;
+  const absX = Math.abs(dx);
+  const absY = Math.abs(dy);
+
+  if(Math.max(absX, absY) > SWIPE_THRESHOLD){ 
+    if(absX > absY) {
+      handleInput(dx > 0 ? 1 : -1, 0); // Right / Left swipe
+    } else {
+      handleInput(0, dy < 0 ? 1 : -1); // Up / Down swipe
+    }
+  } else if (touchDuration < TAP_TIME_LIMIT) {
+    handleInput(0, 1); // Simple Tap moves Forward
   }
+
   touchStartX = 0; touchStartY = 0;
 }, {passive:true});
 
+// ON-SCREEN TOUCH PAD BINDINGS
 function bindPad(id, dx, dz){
   const el = document.getElementById(id);
+  if(!el) return;
   const fire = (e) => { e.preventDefault(); e.stopPropagation(); handleInput(dx, dz); };
   el.addEventListener('touchstart', fire, {passive:false});
   el.addEventListener('mousedown', fire);
 }
 bindPad('up', 0, 1); bindPad('down', 0, -1);
 bindPad('left', -1, 0); bindPad('right', 1, 0);
+
+// 3. USB / BLUETOOTH GAMEPAD ENGINE
+let gamepadCooldown = false;
+const AXIS_THRESHOLD = 0.5;
+
+function pollGamepad() {
+  const gamepads = navigator.getGamepads ? navigator.getGamepads() : [];
+  const gp = gamepads[0] || gamepads[1] || gamepads[2] || gamepads[3];
+
+  if (gp && running && !gameOver) {
+    const up = gp.buttons[12]?.pressed || gp.buttons[0]?.pressed; // D-pad Up or A button
+    const down = gp.buttons[13]?.pressed;
+    const left = gp.buttons[14]?.pressed;
+    const right = gp.buttons[15]?.pressed;
+
+    const axisX = gp.axes[0];
+    const axisY = gp.axes[1];
+
+    let moved = false;
+
+    if (!gamepadCooldown) {
+      if (up || axisY < -AXIS_THRESHOLD) {
+        handleInput(0, 1); moved = true;
+      } else if (down || axisY > AXIS_THRESHOLD) {
+        handleInput(0, -1); moved = true;
+      } else if (left || axisX < -AXIS_THRESHOLD) {
+        handleInput(-1, 0); moved = true;
+      } else if (right || axisX > AXIS_THRESHOLD) {
+        handleInput(1, 0); moved = true;
+      }
+
+      if (moved) {
+        gamepadCooldown = true;
+        setTimeout(() => { gamepadCooldown = false; }, 160);
+      }
+    }
+  }
+
+  requestAnimationFrame(pollGamepad);
+}
 
 document.getElementById('startBtn').onclick = () => startGame();
 document.getElementById('retryBtn').onclick = () => startGame();
@@ -1297,9 +1358,10 @@ function boot(){
   loadSavedData();
   configureOSControls();
   player = Object.create(Player);
-  player.init('chicken');
+  player.init(selectedCharId);
   ensureRows(0);
   buildShopUI();
+  requestAnimationFrame(pollGamepad);
   animate();
 }
 boot();
